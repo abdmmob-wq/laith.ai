@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>laith.ai – مساعدك الذكي</title>
+<meta name="description" content="laith.ai مساعد ذكاء اصطناعي للمحادثة والإجابة عن أسئلتك بالعربية والإنجليزية.">
+<meta property="og:title" content="laith.ai – مساعدك الذكي">
+<meta property="og:description" content="محادثة ذكية بالعربية والإنجليزية.">
+<style>
+:root{--bg:#ffffff;--side:#f4f4f2;--fg:#1f1f1e;--mut:#6b6b68;--bd:#e3e3df;--user:#ececE8;--acc:#0f766e;--accfg:#ffffff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b1a;--side:#232322;--fg:#ececea;--mut:#a1a19c;--bd:#33332f;--user:#2d2d2a;--acc:#2dd4bf;--accfg:#0b1f1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1b1a;--side:#232322;--fg:#ececea;--mut:#a1a19c;--bd:#33332f;--user:#2d2d2a;--acc:#2dd4bf;--accfg:#0b1f1c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;display:flex}
+aside{width:250px;background:var(--side);border-inline-end:1px solid var(--bd);padding:16px;display:flex;flex-direction:column;gap:12px}
+.logo{font-size:22px;font-weight:700;letter-spacing:.5px;direction:ltr;text-align:start}
+.logo b{color:var(--acc)}
+button{font:inherit;cursor:pointer}
+#new{background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+#new:hover{background:var(--bg)}
+a{color:var(--acc)}
+.note{font-size:12px;color:var(--mut);margin-top:auto;line-height:1.6}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+#chat{flex:1;overflow-y:auto;padding:24px 16px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.hello{text-align:center;margin-top:12vh}
+.hello h1{font-size:28px;margin:0 0 8px}
+.hello p{color:var(--mut);margin:0 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid var(--bd);background:transparent;color:var(--fg);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{background:var(--side)}
+.msg{line-height:1.8;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.user{background:var(--user);padding:10px 14px;border-radius:16px;align-self:flex-start;max-width:85%}
+.msg.ai{align-self:stretch}
+.err{color:#b91c1c}
+form{padding:12px 16px 16px}
+.box{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;border:1px solid var(--bd);border-radius:18px;padding:8px 8px 8px 10px;background:var(--bg)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--fg);font:inherit;max-height:160px;padding:8px;line-height:1.6}
+#send{background:var(--acc);color:var(--accfg);border:0;border-radius:12px;padding:10px 16px;font-weight:600}
+#send:disabled{opacity:.5;cursor:default}
+@media (max-width:700px){aside{display:none}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">laith<b>.ai</b></div>
+  <button id="new" type="button">+ محادثة جديدة</button>
+  <div class="note">laith.ai مساعد ذكي. قد يخطئ أحياناً، فتحقق من المعلومات المهمة.<br><a href="/about">من نحن</a> · <a href="/privacy">الخصوصية</a></div>
+</aside>
+<main>
+  <div id="chat"><div class="wrap" id="log"></div></div>
+  <form id="f" onsubmit="return false">
+    <div class="box">
+      <textarea id="in" rows="1" placeholder="اكتب رسالتك هنا…" dir="auto"></textarea>
+      <button id="send" type="button">إرسال</button>
+    </div>
+  </form>
+</main>
+<script>
+(function(){
+  var log=document.getElementById('log'),chat=document.getElementById('chat'),inp=document.getElementById('in'),send=document.getElementById('send');
+  var history=[],busy=false;
+  var _unused="أنت laith.ai، مساعد ذكاء اصطناعي ودود ومفيد. أجب بنفس لغة المستخدم (العربية أو الإنجليزية)، بإيجاز ووضوح، وبدون تنسيق Markdown معقد.\n\n";
+  var ideas=["اشرح لي الذكاء الاصطناعي ببساطة","اكتب لي رسالة بريد إلكتروني رسمية","ساعدني أتعلم الإنجليزية","أعطني أفكار لمشروع جديد"];
+
+  function welcome(){
+    log.innerHTML='';
+    var h=document.createElement('div');h.className='hello';
+    var t=document.createElement('h1');t.textContent='كيف أقدر أساعدك اليوم؟';
+    var p=document.createElement('p');p.textContent='laith.ai مساعد ذكاء اصطناعي للمحادثة: اسألني أي شيء بالعربي أو بالإنجليزي، وأساعدك في الكتابة والترجمة والتعلم.';
+    var c=document.createElement('div');c.className='chips';
+    ideas.forEach(function(s){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=function(){ask(s)};c.appendChild(b)});
+    h.appendChild(t);h.appendChild(p);h.appendChild(c);log.appendChild(h);
+  }
+  function add(cls,text){var d=document.createElement('div');d.className='msg '+cls;d.setAttribute('dir','auto');d.textContent=text;log.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+
+  async function ask(text){
+    text=(text||'').trim();if(!text||busy)return;
+    if(log.querySelector('.hello'))log.innerHTML='';
+    add('user',text);inp.value='';inp.style.height='auto';
+    var out=add('ai','…');busy=true;send.disabled=true;
+    try{
+      history.push({role:'user',content:text});
+      var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+      var d=await r.json();
+      if(!r.ok){throw new Error(d.error||'error')}
+      out.textContent=d.reply;history.push({role:'assistant',content:d.reply});
+    }catch(e){
+      history.pop();
+      out.textContent=(e&&e.message&&e.message!=='error'&&e.message!=='Failed to fetch')?e.message:'حدث خطأ، حاول مرة ثانية.';
+      out.classList.add('err');
+    }finally{busy=false;send.disabled=false;inp.focus()}
+  }
+  send.onclick=function(){ask(inp.value)};
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(inp.value)}});
+  inp.addEventListener('input',function(){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,160)+'px'});
+  document.getElementById('new').onclick=function(){history=[];welcome()};
+  welcome();
+})();
+</script>
+</body>
+</html>
